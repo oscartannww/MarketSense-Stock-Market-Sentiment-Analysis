@@ -1,0 +1,119 @@
+/* MarketSense adaptation of ThreeUI Kage c8e06b90397a.
+   Authored full-viewport layers, reveal easing and B-section composition;
+   finance visuals replace the temple imagery. Homepage scope only. */
+body:has(.kage-fintech){background:#050a12}
+body:has(.kage-fintech) main{width:100%;max-width:none;margin:0;overflow:clip}
+body:has(.kage-fintech) .topbar.topbar{position:sticky;top:0;margin:0 auto;z-index:50}
+body:has(.kage-fintech) .topbar.topbar::before{content:'';position:absolute;inset:0 -30vw;z-index:-1;background:#050a12bd;backdrop-filter:blur(14px);opacity:0;transition:opacity .5s;pointer-events:none}
+body:has(.kage-fintech) .topbar.topbar.is-scrolled::before{opacity:1}
+body:has(.kage-fintech) footer{position:relative;z-index:2;background:#050a12;margin-top:0;padding-block:32px}
+.kage-fintech{--ease:cubic-bezier(.22,.61,.36,1);--ease-out:cubic-bezier(.16,1,.3,1);--pad:clamp(22px,5vw,84px);position:relative;color:#e4edf8;background:radial-gradient(ellipse at 70% 5%,#163150,#050a12 45%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;font-synthesis:none;-webkit-font-smoothing:antialiased;isolation:isolate}
+.kage-fintech #market-gl{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:0;transition:opacity .8s}
+.kage-fintech.is-webgl #market-gl{opacity:1}
+.kage-fintech .market-vignette{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(125% 95% at 50% 42%,transparent 40%,#0204068c 100%),linear-gradient(90deg,#050a126b,transparent 75%)}
+.kage-fintech .scene{position:relative;min-height:100svh;padding:clamp(88px,15vh,190px) var(--pad)}
+.kage-fintech .scene:not(.home-hero)::before{content:'';position:absolute;inset:-10% 0;z-index:-1;pointer-events:none;background:radial-gradient(110% 62% at 30% 50%,#04070be0,#04070b9e 42%,#04070b2e 74%,transparent);mask-image:linear-gradient(transparent,#000 34%)}
+.kage-fintech .display{font-weight:620;letter-spacing:-.035em;line-height:1.06;margin:0;text-wrap:balance;text-shadow:0 2px 34px #030608b8}
+.kage-fintech .eyebrow,.kage-fintech .scene-heading{font-size:12px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:#aac5dc}
+.kage-fintech .scene-heading{display:flex;align-items:center;gap:22px;margin-bottom:clamp(38px,6vh,76px)}
+.kage-fintech .scene-heading>span:first-child{color:#92c8f8}
+.kage-fintech .scene-heading i{height:1px;flex:1;background:#a8cee31c}
+.kage-fintech .scene-heading>span:last-child{font-size:11px;color:#7f99b0}
+.kage-fintech .scene-intro{display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(26px,6vw,100px);align-items:start;margin-bottom:56px}
+.kage-fintech h2{font-size:clamp(32px,4.5vw,68px)}
+.kage-fintech .scene-intro p,.kage-fintech .closing-copy p{font-size:clamp(17px,1.3vw,20px);line-height:1.7;color:#b0c0d1;margin:8px 0 0;max-width:46ch}
+.kage-fintech .home-hero{display:flex;flex-direction:column;align-items:stretch;gap:0;padding-top:clamp(42px,7vh,90px);padding-bottom:38px;min-height:calc(100svh - 76px)}
+body:not(:has(.topbar)):has(.kage-fintech) .home-hero{min-height:100svh;padding-top:clamp(56px,10vh,120px)}
+.kage-fintech .hero-copy{position:relative;z-index:1;max-width:min(680px,55vw)}
+.kage-fintech .home-hero h1{font-size:clamp(42px,5vw,78px);max-width:760px;line-height:1.04;margin:26px 0}
+.kage-fintech .home-hero h1 em{font-style:normal;color:#a8d6fb}
+.kage-fintech .home-hero p{font-size:clamp(16px,1.2vw,19px);line-height:1.7;color:#adbed1;max-width:49ch}
+.kage-fintech .home-hero .welcome-back{font-size:14px;font-weight:650;color:#83c2f7;margin:18px 0 -8px}
+.kage-fintech .status-dot,.kage-fintech .scene-status{display:inline-block;width:5px;height:5px;margin-right:10px;border-radius:50%;background:#53dcb8;box-shadow:0 0 12px #53dcb866}
+.kage-fintech .actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:28px}
+.kage-fintech .hero-primary{display:inline-flex;align-items:center;justify-content:center;padding:15px 24px;border-radius:3px;background:#c2e5ff;color:#071522;font-size:14px;font-weight:750;box-shadow:none;transition:transform .5s var(--ease-out),background .3s}
+.kage-fintech .hero-primary:hover{transform:translateY(-3px);background:#e4f4ff}
+.kage-fintech .hero-secondary{padding:14px 0;border:0;border-bottom:1px solid #adc9e04d;border-radius:0;background:transparent;color:#dce7f3;font-size:14px;font-weight:650;box-shadow:none}
+.kage-fintech .trust-row{display:flex;flex-wrap:wrap;gap:9px 22px;font-size:12px;color:#91a9c0;margin-top:28px}
+.kage-fintech .market-update{font-size:12px;background:transparent;border:0;padding:0;margin-top:13px;color:#839db5}
+.kage-fintech .hero-wordmark{margin-top:auto;padding-top:80px;font-size:clamp(65px,13.3vw,220px);line-height:1;font-weight:550;letter-spacing:-.065em;color:#cde8f8;opacity:.85;pointer-events:none}
+.kage-fintech .hero-scene-note{position:absolute;right:var(--pad);top:31%;font-size:11px;font-weight:650;letter-spacing:.13em;color:#a7c8df;text-align:right}
+.kage-fintech .hero-scene-note small{display:block;font-size:11px;letter-spacing:.015em;color:#829eb7;margin-top:12px}
+.kage-fintech .scroll-cue{display:flex;align-items:center;gap:15px;margin-top:22px;font-size:11px;font-weight:650;letter-spacing:.14em;color:#9db5ca;width:max-content}
+.kage-fintech .scroll-cue i{height:1px;width:58px;background:#6591af;transform-origin:left;animation:market-cue 2.8s cubic-bezier(.65,0,.35,1) infinite}
+.kage-fintech .scroll-cue b{font-size:18px;font-weight:400}
+@keyframes market-cue{0%{transform:scaleX(0)}42%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+.kage-fintech .home-companies{padding:0;margin:0;border:0;background:transparent}
+.kage-fintech .home-companies .section-title{align-items:end;gap:28px;flex-wrap:wrap;margin-bottom:24px}
+.kage-fintech .home-companies h2{font-size:28px;line-height:1.2;margin:12px 0}
+.kage-fintech .home-companies p{color:#9aafc4;font-size:15px;line-height:1.65}
+.kage-fintech .home-companies .section-title>a{color:#b9def9;font-size:14px;font-weight:650}
+.kage-fintech .ticker-cloud form button,.kage-fintech .ticker-cloud a{border:1px solid #759abd38!important;border-radius:3px!important;background:#0c192ab3!important;min-height:110px!important;padding:20px!important;box-shadow:none;transition:background .35s,transform .5s var(--ease-out)}
+.kage-fintech .ticker-cloud b{font-size:21px;font-weight:450;color:#cde6fc}
+.kage-fintech .ticker-cloud form button>span,.kage-fintech .ticker-cloud a>span{display:block;font-size:12px;color:#82b5dd}
+.kage-fintech .ticker-cloud form button:hover,.kage-fintech .ticker-cloud a:hover{background:#18324ce6!important;transform:translateY(-3px)}
+.kage-fintech .ticker-scroll-button{border-radius:50%;background:#0a172a;border-color:#658db452}
+.kage-fintech .home-stats{display:grid;grid-template-columns:repeat(4,1fr);background:transparent;border:0;border-block:1px solid #9abddb26;border-radius:0;box-shadow:none;margin:72px 0 0}
+.kage-fintech .home-stats article{padding:24px;border-right:1px solid #9abddb26}
+.kage-fintech .home-stats article:last-child{border:0}
+.kage-fintech .home-stats strong{font-size:clamp(27px,3vw,42px);font-weight:350;color:#dceaf7}
+.kage-fintech .home-stats span{font-size:12px;color:#96aec4}
+.kage-fintech .sentiment-layout{display:grid;grid-template-columns:1fr 1fr;gap:6vw;align-items:center}
+.kage-fintech .sentiment-layout .scene-intro{display:block;margin:0}
+.kage-fintech .sentiment-layout h2{font-size:clamp(32px,4vw,60px);margin-bottom:26px}
+.kage-fintech .sentiment-key{display:flex;gap:22px;margin-top:30px;font-size:14px;color:#b9ccdf}
+.kage-fintech .sentiment-key i{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:8px;background:#35d49a}
+.kage-fintech .sentiment-key span:nth-child(2) i{background:#91a0b5}
+.kage-fintech .sentiment-key span:nth-child(3) i{background:#ff737d}
+.kage-fintech .hero-visual{position:relative;min-height:440px}
+.kage-fintech .hero-card{position:relative;padding:32px;border:1px solid #789fc63b;border-radius:4px;background:#0b1929d9;backdrop-filter:blur(10px);box-shadow:0 24px 80px #0003}
+.kage-fintech .hero-card .score{font-size:70px;color:#cce8fa;font-weight:450}
+.kage-fintech .floating-ticker,.kage-fintech .hero-orbit{display:none}
+.kage-fintech .live-pill{border-radius:3px;background:#103328;color:#75ddba}
+.kage-fintech .hero-card .bars i{background:linear-gradient(#83b7e2,#234364)}
+.kage-fintech .mini-legend{font-size:12px;gap:10px;flex-wrap:wrap}
+.kage-fintech .finbert-home{display:grid;grid-template-columns:140px 1fr;gap:40px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.kage-fintech .finbert-home h2{max-width:17ch;margin:15px 0 25px;font-weight:450;line-height:1.08}
+.kage-fintech .finbert-home p{color:#adbed1;font-size:17px;line-height:1.75;max-width:66ch}
+.kage-fintech .finbert-mark{width:110px;height:110px;display:grid;place-items:center;border-radius:50%;background:#17344b55;border:1px solid #91bede40;color:#acd8fb;font-size:24px;box-shadow:0 0 0 14px #87b7db05,0 0 0 28px #87b7db03}
+.kage-fintech .analysis-flow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:64px 0;border-block:1px solid #97bbdc26;padding:22px 0}
+.kage-fintech .analysis-flow span{font-size:13px;font-weight:650;letter-spacing:.055em;color:#c2d8ea}
+.kage-fintech .analysis-flow small{display:block;color:#7198b8;font-size:11px;margin-bottom:10px}
+.kage-fintech .analysis-flow b{font-weight:400;color:#497192}
+.kage-fintech .section-intro{text-align:left;padding:20px 0}
+.kage-fintech .section-intro h2{font-size:32px;line-height:1.2;margin:15px 0}
+.kage-fintech .section-intro p{color:#a4b8cb;font-size:16px;line-height:1.7}
+.kage-fintech .features,.kage-fintech .home-capabilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#96bada26;border:1px solid #96bada26;padding:0;margin:0}
+.kage-fintech .features article,.kage-fintech .home-capabilities article{position:relative;padding:26px;border:0;border-radius:0;background:#07111fe8;box-shadow:none;transition:background .4s,transform .5s var(--ease-out)}
+.kage-fintech .features article:hover,.kage-fintech .home-capabilities article:hover{transform:translateY(-3px);background:#112337}
+.kage-fintech .features article>b{color:#7093b4}
+.kage-fintech .features h3,.kage-fintech .home-capabilities h3{font-size:21px;font-weight:650;letter-spacing:-.015em}
+.kage-fintech .features p,.kage-fintech .home-capabilities p{font-size:15px;line-height:1.7;color:#a0b4c8}
+.kage-fintech .feature-icon,.kage-fintech .home-capabilities article>span{background:none;border-radius:0;box-shadow:none;color:#97c1e2}
+.kage-fintech .history-illustration{padding:30px 0 12px;margin:0 0 50px;border-block:1px solid #9abddb26;color:#8aacc8}
+.kage-fintech .history-illustration>span{font-size:11px;letter-spacing:.15em;color:#8aabc7}
+.kage-fintech .history-illustration svg{width:100%;height:auto;display:block;margin:20px 0;overflow:visible}
+.kage-fintech .history-illustration>div{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.1em;color:#7896b0}
+.kage-fintech.motion-ready .history-line{stroke-dasharray:1500;stroke-dashoffset:1500;transition:stroke-dashoffset 2.4s var(--ease-out)}
+.kage-fintech .history-illustration.rv-in .history-line{stroke-dashoffset:0}
+.kage-fintech .closing-scene{display:flex;flex-direction:column;justify-content:center;min-height:105svh}
+.kage-fintech .closing-copy{max-width:950px}
+.kage-fintech .closing-copy h2{font-size:clamp(46px,7.4vw,124px);margin:28px 0}
+.kage-fintech .closing-copy .button{margin-top:34px}
+.kage-fintech .closing-signin{display:inline-block;margin-left:22px;font-size:14px;font-weight:650;color:#b7d3e8}
+.kage-fintech .academic-notice{display:block;margin:70px 0 0;max-width:820px;padding:22px 0;border:0;border-top:1px solid #a2bfdb26;border-radius:0;background:transparent;color:#8ca4bb;font-size:13px;line-height:1.7}
+.kage-fintech .academic-notice>span{font-size:11px;font-weight:650;letter-spacing:.15em;color:#aac0d3}
+.kage-fintech .market-rail{position:fixed;right:16px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;gap:6px}
+.kage-fintech .market-rail button{width:30px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.kage-fintech .market-rail i{display:block;width:12px;height:1px;background:#9abddb55;transition:.5s var(--ease-out)}
+.kage-fintech .market-rail button.on i,.kage-fintech .market-rail button:hover i{width:22px;background:#c6e6ff}
+.kage-fintech.motion-ready [data-rv]{opacity:0}
+.kage-fintech.motion-ready [data-rv="up"]{transform:translate3d(0,26px,0)}
+.kage-fintech.motion-ready [data-rv].rv-in{opacity:1;transform:none;transition:opacity .9s var(--ease-out),transform 1.05s var(--ease-out)}
+.kage-fintech .word-mask{display:inline-block;overflow:hidden;vertical-align:top}
+.kage-fintech .word{display:inline-block;opacity:0;transform:translate3d(0,112%,0);transition:transform .82s var(--ease-out),opacity .5s var(--ease-out);transition-delay:var(--word-delay,0ms)}
+.kage-fintech .word-reveal.rv-in .word{opacity:1;transform:none}
+@media(max-width:1080px){.kage-fintech .scene-intro{grid-template-columns:1fr;gap:24px}.kage-fintech .hero-copy{max-width:70vw}.kage-fintech .hero-scene-note{top:auto;bottom:24%;max-width:35vw}.kage-fintech .sentiment-layout{grid-template-columns:1fr 1fr;gap:30px}}
+@media(max-width:820px){.kage-fintech .scene{padding:90px 24px;min-height:auto}.kage-fintech .home-hero{min-height:calc(100svh - 68px);padding-top:42px;padding-bottom:32px}.kage-fintech .hero-copy{max-width:100%}.kage-fintech .home-hero h1{font-size:clamp(38px,7vw,58px)}.kage-fintech .hero-scene-note{position:static;text-align:left;max-width:none;margin-top:35px}.kage-fintech .hero-wordmark{padding-top:80px;font-size:13.2vw}.kage-fintech .market-rail{display:none}.kage-fintech .scene-heading>span:last-child{display:none}.kage-fintech .sentiment-layout{grid-template-columns:1fr;gap:50px}.kage-fintech .hero-visual{min-height:0;max-width:560px}.kage-fintech .finbert-home{grid-template-columns:1fr;gap:30px}.kage-fintech .finbert-mark{width:74px;height:74px;margin:0 0 15px}.kage-fintech .features,.kage-fintech .home-capabilities{grid-template-columns:repeat(2,minmax(0,1fr))}.kage-fintech .home-stats{grid-template-columns:repeat(2,1fr)}.kage-fintech .home-stats article:nth-child(-n+2){border-bottom:1px solid #9abddb26}.kage-fintech .home-stats article:nth-child(2n){border-right:0}.kage-fintech .closing-scene{min-height:100svh}.kage-fintech .closing-copy h2{font-size:clamp(44px,9vw,78px)}}
+@media(max-width:560px){.kage-fintech .scene{padding-inline:20px}.kage-fintech .home-hero .eyebrow{font-size:10px;letter-spacing:.1em}.kage-fintech .home-hero p{font-size:16px}.kage-fintech .actions{align-items:flex-start;flex-direction:column;gap:15px}.kage-fintech .trust-row{gap:9px 14px;font-size:11px}.kage-fintech .hero-wordmark{padding-top:60px}.kage-fintech .features,.kage-fintech .home-capabilities{grid-template-columns:1fr}.kage-fintech .analysis-flow{display:grid;grid-template-columns:1fr auto 1fr;gap:25px}.kage-fintech .analysis-flow>b:nth-child(4){display:none}.kage-fintech .hero-card{padding:24px}.kage-fintech .hero-card .score{font-size:58px}.kage-fintech .closing-signin{display:block;margin:22px 0 0}.kage-fintech .scene-heading{letter-spacing:.1em}}
+@media(prefers-reduced-motion:reduce){.kage-fintech *{animation:none!important;transition:none!important}.kage-fintech [data-rv],.kage-fintech .word{opacity:1!important;transform:none!important}.kage-fintech .history-line{stroke-dashoffset:0!important}}

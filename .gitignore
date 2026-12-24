@@ -1,0 +1,58 @@
+# Local credentials and configuration
+.env
+.env.*
+/config/*
+!/config/config.php
+!/config/database.php
+!/config/apache-env.example.conf
+*.pem
+*.key
+
+# Python environments, caches, model weights, and bytecode
+.venv*/
+venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+cache/
+models--*/
+*.safetensors
+*.pt
+*.pth
+*.onnx
+pytorch_model*.bin
+
+# Runtime output and local tooling
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+*.orig
+*.old
+*~
+tmp/
+exports/
+coverage/
+node_modules/
+vendor/
+.idea/
+.vscode/
+
+# Only the reviewed, schema-only SQL file belongs in Git
+*.sql
+!database/stock_market_sentiment.sql
+*.sql.gz
+*.dump
+*.sqlite*
+
+# Local evidence and academic documents
+/screenshots/
+/CP2_*
+*.docx
+*.pdf
+
+# Operating system metadata
+.DS_Store
+._*
+Thumbs.db
