@@ -21,6 +21,34 @@ Browser → PHP pages and JSON endpoints → MySQL / MariaDB
                    └─→ Python → Transformers / PyTorch → FinBERT
 ```
 
+When a user requests analysis, PHP queries NewsAPI using the company name and ticker. If the API key is empty, PHP supplies three labelled demo articles. It stores article metadata in MySQL and sends the cleaned headline and description of each article awaiting analysis to Python. FinBERT returns positive, neutral and negative probabilities, and the highest probability determines the label. PHP stores the label and probabilities and reuses results already linked to an article. The dashboard shows label counts, article-level confidence and a daily trend based on the mean of positive probability minus negative probability. Yahoo Finance provides a separate historical price view.
+
+## User guide
+
+1. **Find a company.** Create an account or sign in, then open **Companies** and search by company name or ticker, such as NVIDIA or NVDA.
+2. **Analyse news.** Open a company dashboard and select **Retrieve & analyse news**. Choose a date range, review the sentiment charts and filter the article list. Use **Why this result?** for the model probabilities or **Open** to read the source.
+3. **Compare companies.** Save at least two companies with the favourite star. Open **Compare**, choose the companies and a shared time range, and review the scores alongside their article counts.
+4. **Set alerts.** Open **Alerts** to set positive, negative or headline-keyword preferences for saved companies and view matching in-app notifications.
+5. **Review model predictions.** Administrators can use **Admin → Evaluation** to label articles independently and view agreement metrics and a confusion matrix.
+
+## System Screenshots
+
+**Homepage and project overview**
+
+![MarketSense homepage](docs/screenshots/homepage.jpg)
+
+**Company search by ticker**
+
+![Company search results for NVDA](docs/screenshots/company-search.jpg)
+
+**Sentiment dashboard with analysed demo news**
+
+![NVIDIA sentiment dashboard with article counts and sentiment charts](docs/screenshots/sentiment-dashboard.jpg)
+
+**Comparison of saved companies**
+
+![Sentiment comparison of two companies using demo news](docs/screenshots/company-comparison.jpg)
+
 ## Local setup
 
 1. Install XAMPP or an equivalent Apache/PHP and MySQL/MariaDB stack. Use PHP 8.1+ with `pdo_mysql`, `mbstring`, `curl`, and sessions enabled, and allow PHP to use `proc_open`. Start Apache and the database server.
@@ -68,7 +96,44 @@ Browser → PHP pages and JSON endpoints → MySQL / MariaDB
 - The schema has no pre-created accounts. If you need the admin tools locally, register a dedicated account and promote it using a trusted database administrator account.
 - `DEMO_MODE` controls whether the password-reset link is shown inline for local testing. For a deployed instance set it to `false`, use HTTPS and configure mail delivery for PHP's `mail()`.
 
-Verify the database and PHP setup with `php tests/smoke.php`. See [the manual checklist](tests/TESTING_CHECKLIST.md) for browser checks and [the research notes](docs/ADVANCED_FEATURES.md) for implementation context.
+Verify the database and PHP setup from the project directory:
+
+```sh
+php tests/smoke.php
+```
+
+See [the manual checklist](tests/TESTING_CHECKLIST.md) for browser checks and [the research notes](docs/ADVANCED_FEATURES.md) for implementation context.
+
+## Model and system evaluation
+
+**Model evaluation.** The CP2 test ran the project's FinBERT bridge on a fixed sample of 300 human-labelled sentences from [Financial PhraseBank](https://huggingface.co/datasets/takala/financial_phrasebank), using its unanimous-agreement subset with 100 sentences per class.
+
+| Metric | Result |
+| --- | ---: |
+| Accuracy | 96.67% (290/300) |
+| Macro precision | 96.73% |
+| Macro recall | 96.67% |
+| Macro F1 | 96.68% |
+
+[FinBERT was fine-tuned using Financial PhraseBank](https://huggingface.co/ProsusAI/finbert), so the result may overestimate performance on unseen news. Model confidence is the highest of the three probabilities for a given input. Accuracy measures agreement with human labels across the test sample.
+
+**System evaluation.** The CP2 functional and browser checks recorded 30 passes, one failure and one blocked case across 32 planned checks. The demo-news workflow ran the real FinBERT model and stored its results. Chart.js failed to load from its CDN in that browser run, and the live NewsAPI check was blocked by the absence of an API key in the test environment.
+
+A separate automated persona run completed 27 of 28 tasks (96.43%). The new-analysis request returned HTTP 503. A follow-up PHP-to-FinBERT bridge test returned three classifications after the Python launcher was corrected for the local PyTorch architecture. Both CP2 runs used isolated local environments and scripted checks. Live coverage, production load and student feedback were outside the measured results.
+
+## Project structure
+
+```text
+*.php       Pages and user-facing workflows
+api/        JSON endpoints for search, news, favourites and prices
+assets/     Site styles, browser scripts and the bundled Three.js build
+config/     PHP configuration and the Apache environment template
+database/   MySQL/MariaDB schema
+finbert/    Python launcher, inference script and dependency list
+includes/   Shared layout, authentication and helper functions
+tests/      Smoke test and manual test checklist
+docs/       Implementation notes and README screenshots
+```
 
 ## Limitations
 
