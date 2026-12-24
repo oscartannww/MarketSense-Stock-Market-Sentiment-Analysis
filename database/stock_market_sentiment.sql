@@ -21,7 +21,6 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
   KEY idx_reset_expiry (expires_at)
 ) ENGINE=InnoDB;
 
-
 CREATE TABLE IF NOT EXISTS companies (
   company_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   company_name VARCHAR(160) NOT NULL,
@@ -46,32 +45,50 @@ CREATE TABLE IF NOT EXISTS news_articles (
   retrieved_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_news_company FOREIGN KEY (company_id) REFERENCES companies(company_id) ON DELETE CASCADE,
   UNIQUE KEY uq_article_url (article_url(500)),
-  KEY idx_news_company_published (company_id, published_at)
-  ,KEY idx_news_topic (topic)
-  ,KEY idx_news_novelty (novelty_hash)
+  KEY idx_news_company_published (company_id, published_at),
+  KEY idx_news_topic (topic),
+  KEY idx_news_novelty (novelty_hash)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS alert_preferences (
-  preference_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, company_id INT UNSIGNED NOT NULL,
-  negative_news TINYINT(1) NOT NULL DEFAULT 1, positive_news TINYINT(1) NOT NULL DEFAULT 0, keyword VARCHAR(100) NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE, FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE CASCADE,
+  preference_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  company_id INT UNSIGNED NOT NULL,
+  negative_news TINYINT(1) NOT NULL DEFAULT 1,
+  positive_news TINYINT(1) NOT NULL DEFAULT 0,
+  keyword VARCHAR(100) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE CASCADE,
   UNIQUE KEY uq_alert_user_company(user_id,company_id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS notifications (
-  notification_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, user_id INT UNSIGNED NOT NULL, company_id INT UNSIGNED NOT NULL, news_id BIGINT UNSIGNED NULL,
-  message VARCHAR(300) NOT NULL, is_read TINYINT(1) NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE, FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE CASCADE, FOREIGN KEY(news_id) REFERENCES news_articles(news_id) ON DELETE CASCADE,
-  UNIQUE KEY uq_notification_user_news(user_id,news_id), KEY idx_notification_user_read(user_id,is_read,created_at)
+  notification_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  company_id INT UNSIGNED NOT NULL,
+  news_id BIGINT UNSIGNED NULL,
+  message VARCHAR(300) NOT NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE CASCADE,
+  FOREIGN KEY(news_id) REFERENCES news_articles(news_id) ON DELETE CASCADE,
+  UNIQUE KEY uq_notification_user_news(user_id,news_id),
+  KEY idx_notification_user_read(user_id,is_read,created_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS model_evaluation_items (
-  evaluation_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, news_id BIGINT UNSIGNED NOT NULL,
-  human_label ENUM('positive','neutral','negative') NOT NULL, model_label ENUM('positive','neutral','negative') NOT NULL,
+  evaluation_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  news_id BIGINT UNSIGNED NOT NULL,
+  human_label ENUM('positive','neutral','negative') NOT NULL,
+  model_label ENUM('positive','neutral','negative') NOT NULL,
   evaluator_notes TEXT NULL,
-  evaluated_by INT UNSIGNED NOT NULL, evaluated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  evaluated_by INT UNSIGNED NOT NULL,
+  evaluated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY(news_id) REFERENCES news_articles(news_id) ON DELETE CASCADE, FOREIGN KEY(evaluated_by) REFERENCES users(user_id) ON DELETE CASCADE,
+  FOREIGN KEY(news_id) REFERENCES news_articles(news_id) ON DELETE CASCADE,
+  FOREIGN KEY(evaluated_by) REFERENCES users(user_id) ON DELETE CASCADE,
   UNIQUE KEY uq_eval_news(news_id)
 ) ENGINE=InnoDB;
 

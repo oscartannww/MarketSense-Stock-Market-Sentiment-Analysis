@@ -1,11 +1,48 @@
 <?php
-require __DIR__.'/includes/auth.php';require_once __DIR__.'/includes/company_directory.php';$q=trim($_GET['q']??'');$userId=(int)$_SESSION['user_id'];$popularTickers=['AAPL','MSFT','NVDA','AMZN','GOOGL','META','TSLA','JPM','NFLX','AMD'];$logoDomains=['AAPL'=>'apple.com','MSFT'=>'microsoft.com','NVDA'=>'nvidia.com','AMZN'=>'amazon.com','GOOGL'=>'google.com','META'=>'meta.com','TSLA'=>'tesla.com','JPM'=>'jpmorganchase.com','NFLX'=>'netflix.com','AMD'=>'amd.com'];
-if($q!==''){$s=db()->prepare('SELECT c.*,EXISTS(SELECT 1 FROM user_favorite_companies f WHERE f.company_id=c.company_id AND f.user_id=?) is_favorite FROM companies c WHERE c.company_name LIKE ? OR c.ticker_symbol LIKE ? ORDER BY c.company_name LIMIT 30');$s->execute([$userId,"%$q%","%$q%"]);$local=$s->fetchAll();}else{$placeholders=implode(',',array_fill(0,count($popularTickers),'?'));$s=db()->prepare("SELECT c.*,EXISTS(SELECT 1 FROM user_favorite_companies f WHERE f.company_id=c.company_id AND f.user_id=?) is_favorite FROM companies c WHERE c.ticker_symbol IN ($placeholders)");$s->execute(array_merge([$userId],$popularTickers));$rows=$s->fetchAll();$map=[];foreach($rows as $row)$map[strtoupper($row['ticker_symbol'])]=$row;$local=[];foreach($popularTickers as $ticker)if(isset($map[$ticker]))$local[]=$map[$ticker];}
-$directory=us_company_directory();$directoryError=!$directory;$market=[];$localKeys=array_flip(array_map(fn($c)=>strtoupper($c['ticker_symbol']).'|'.$c['exchange'],$local));
-if($q!==''){$market=search_us_companies($q,30);}else{$byTicker=[];foreach($directory as $entry)$byTicker[strtoupper($entry['ticker'])]=$entry;foreach($popularTickers as $ticker)if(isset($byTicker[$ticker]))$market[]=$byTicker[$ticker];}
-$market=array_values(array_filter($market,fn($c)=>!isset($localKeys[strtoupper($c['ticker']).'|'.$c['exchange']])));
-$results=[];foreach($local as $c)$results[]=['local'=>true,'data'=>$c];foreach($market as $c)$results[]=['local'=>false,'data'=>$c];
-if($q===''){usort($results,function($a,$b)use($popularTickers){$ta=strtoupper($a['local']?$a['data']['ticker_symbol']:$a['data']['ticker']);$tb=strtoupper($b['local']?$b['data']['ticker_symbol']:$b['data']['ticker']);return array_search($ta,$popularTickers,true)<=>array_search($tb,$popularTickers,true);});}$pageTitle='Companies';require __DIR__.'/includes/header.php';?>
+require __DIR__.'/includes/auth.php';
+require_once __DIR__.'/includes/company_directory.php';
+$q = trim($_GET['q'] ?? '');
+$userId = (int)$_SESSION['user_id'];
+$popularTickers = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'JPM', 'NFLX', 'AMD'];
+$logoDomains = ['AAPL' => 'apple.com', 'MSFT' => 'microsoft.com', 'NVDA' => 'nvidia.com', 'AMZN' => 'amazon.com', 'GOOGL' => 'google.com', 'META' => 'meta.com', 'TSLA' => 'tesla.com', 'JPM' => 'jpmorganchase.com', 'NFLX' => 'netflix.com', 'AMD' => 'amd.com'];
+if ($q !== '') {
+    $s = db()->prepare('SELECT c.*,EXISTS(SELECT 1 FROM user_favorite_companies f WHERE f.company_id=c.company_id AND f.user_id=?) is_favorite FROM companies c WHERE c.company_name LIKE ? OR c.ticker_symbol LIKE ? ORDER BY c.company_name LIMIT 30');
+    $s->execute([$userId, "%$q%", "%$q%"]);
+    $local = $s->fetchAll();
+} else {
+    $placeholders = implode(',', array_fill(0, count($popularTickers), '?'));
+    $s = db()->prepare("SELECT c.*,EXISTS(SELECT 1 FROM user_favorite_companies f WHERE f.company_id=c.company_id AND f.user_id=?) is_favorite FROM companies c WHERE c.ticker_symbol IN ($placeholders)");
+    $s->execute(array_merge([$userId], $popularTickers));
+    $rows = $s->fetchAll();
+    $map = [];
+    foreach ($rows as $row)$map[strtoupper($row['ticker_symbol'])] = $row;
+    $local = [];
+    foreach ($popularTickers as $ticker)if (isset($map[$ticker]))$local[] = $map[$ticker];
+}
+$directory = us_company_directory();
+$directoryError = !$directory;
+$market = [];
+$localKeys = array_flip(array_map(fn($c) => strtoupper($c['ticker_symbol']).'|'.$c['exchange'], $local));
+if ($q !== '') {
+    $market = search_us_companies($q, 30);
+} else {
+    $byTicker = [];
+    foreach ($directory as $entry)$byTicker[strtoupper($entry['ticker'])] = $entry;
+    foreach ($popularTickers as $ticker)if (isset($byTicker[$ticker]))$market[] = $byTicker[$ticker];
+}
+$market = array_values(array_filter($market, fn($c) => !isset($localKeys[strtoupper($c['ticker']).'|'.$c['exchange']])));
+$results = [];
+foreach ($local as $c)$results[] = ['local' => true, 'data' => $c];
+foreach ($market as $c)$results[] = ['local' => false, 'data' => $c];
+if ($q === '') {
+    usort($results, function ($a, $b)use($popularTickers) {
+        $ta = strtoupper($a['local']?$a['data']['ticker_symbol']:$a['data']['ticker']);
+        $tb = strtoupper($b['local']?$b['data']['ticker_symbol']:$b['data']['ticker']);
+        return array_search($ta, $popularTickers, true)<=>array_search($tb, $popularTickers, true);
+    });
+}
+$pageTitle = 'Companies';
+require __DIR__.'/includes/header.php';?>
 <style>
 .stock-discovery{position:relative;padding:0 0 24px}
 .stock-discovery .page-head{position:relative;max-width:none;min-height:280px;padding:22px min(38vw,470px) 26px 0;overflow:hidden}
@@ -123,8 +160,12 @@ if($q===''){usort($results,function($a,$b)use($popularTickers){$ta=strtoupper($a
 <div class="stock-discovery">
 <section class="page-head"><div><span class="eyebrow">US company explorer</span><h1>Which company would you like to understand?</h1><p>Search NASDAQ and NYSE companies by name or ticker, then open its sentiment dashboard.</p></div><div class="market-globe" aria-hidden="true"><svg viewBox="0 0 320 320"><defs><radialGradient id="globeGlow"><stop offset="0" stop-color="#1d8bd8" stop-opacity=".22"/><stop offset=".72" stop-color="#071a31" stop-opacity=".72"/><stop offset="1" stop-color="#020914" stop-opacity=".18"/></radialGradient><clipPath id="globeClip"><circle cx="160" cy="160" r="112"/></clipPath></defs><circle cx="160" cy="160" r="123" fill="#159cff" opacity=".05"/><circle cx="160" cy="160" r="112" fill="url(#globeGlow)" stroke="#69ceff" stroke-opacity=".34"/><g class="globe-core" clip-path="url(#globeClip)"><g class="globe-grid"><ellipse cx="160" cy="160" rx="112" ry="43"/><ellipse cx="160" cy="160" rx="112" ry="78"/><ellipse cx="160" cy="160" rx="48" ry="112"/><ellipse cx="160" cy="160" rx="83" ry="112"/><path d="M48 160h224M160 48v224"/></g><g class="globe-map"><path d="M72 109l20-18 24 3 9 17 20 4 9 20-21 12-12 26-17-4-9-24-21-11z"/><path d="M128 184l22-8 18 13-5 25-15 35-16-9-7-31z"/><path d="M182 83l28-6 30 17 5 18 24 15-8 20-27-4-15 13-24-7-11-22-18-13z"/><path d="M218 172l24 8 13 21-13 19-27-4-9-20z"/></g><path class="globe-data" d="M81 143Q151 77 235 124T260 205M104 211Q167 141 248 172"/><circle class="globe-node" cx="104" cy="132" r="3"/><circle class="globe-node" cx="204" cy="118" r="3"/><circle class="globe-node" cx="236" cy="185" r="3"/><circle class="globe-node" cx="149" cy="208" r="3"/></g></svg><div class="globe-caption">AI MARKET SENTIMENT<div class="sentiment-key"><span><i></i>Positive</span><span><i></i>Neutral</span><span><i></i>Negative</span></div></div></div></section>
 <form class="search panel" role="search"><label class="sr-only" for="companySearch">Company name or ticker</label><span class="search-icon">⌕</span><input id="companySearch" name="q" value="<?=e($q)?>" placeholder="Try Tesla, NVIDIA or NVDA…" autofocus><button class="button"><span class="search-button-title">Search US stocks</span><span class="search-button-circle" aria-hidden="true"></span></button></form>
-<div class="result-meta"><div><span class="eyebrow"><?=$q===''?'Popular US stocks':'Search results'?></span><b><?=$q===''?'10 popular companies':count($results).' compan'.(count($results)===1?'y':'ies').' found'?></b></div><a href="favorites.php">View favourites →</a></div>
-<section class="<?=$q===''?'popular-company-grid':'company-grid'?>"<?=$q===''?' aria-label="10 popular companies"':''?>><?php foreach($results as $result):$c=$result['data'];$ticker=$result['local']?$c['ticker_symbol']:$c['ticker'];$logoDomain=$logoDomains[strtoupper($ticker)]??'';if($result['local']):?><article class="company"><a class="company-main" href="dashboard.php?company_id=<?=$c['company_id']?>"><?php if($q===''):?><span class="company-logo"><img src="https://www.google.com/s2/favicons?domain=<?=e($logoDomain)?>&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden><?=e($ticker)?></span></span><span class="company-ticker"><?=e($ticker)?></span><?php else:?><span class="ticker"><?=e($ticker)?></span><?php endif?><div><h3><?=e($c['company_name'])?></h3><p><?=e($c['exchange'])?> exchange</p></div><span class="company-arrow"><?=$q===''?'View company →':'View dashboard →'?></span></a><button class="favorite-btn <?=$c['is_favorite']?'active':''?>" type="button" data-favorite-company="<?=$c['company_id']?>" aria-label="<?=$c['is_favorite']?'Remove from':'Add to'?> favourites" title="<?=$c['is_favorite']?'Remove from':'Add to'?> favourites"><?=$c['is_favorite']?'★':'☆'?></button></article><?php else:?><form method="post" action="api/add_market_company.php" class="company market-company"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="ticker" value="<?=e($c['ticker'])?>"><input type="hidden" name="exchange" value="<?=e($c['exchange'])?>"><button type="submit" class="company-main"><?php if($q===''):?><span class="company-logo"><img src="https://www.google.com/s2/favicons?domain=<?=e($logoDomain)?>&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden><?=e($ticker)?></span></span><span class="company-ticker"><?=e($ticker)?></span><?php else:?><span class="ticker"><?=e($ticker)?></span><?php endif?><div><h3><?=e($c['name'])?></h3><p><?=e($c['exchange'])?> exchange</p></div><span class="company-arrow"><?=$q===''?'View company →':'View dashboard →'?></span></button></form><?php endif;endforeach?><?php if(!$results):?><div class="empty"><h3><?=$directoryError?'US market directory unavailable':'No matching US companies'?></h3><p><?=$directoryError?'Please try again shortly.':'Check the spelling or try a ticker symbol.'?></p></div><?php endif?></section>
+<div class="result-meta"><div><span class="eyebrow"><?=$q === ''?'Popular US stocks':'Search results'?></span><b><?=$q === ''?'10 popular companies':count($results).' compan'.(count($results) === 1?'y':'ies').' found'?></b></div><a href="favorites.php">View favourites →</a></div>
+<section class="<?=$q === ''?'popular-company-grid':'company-grid'?>"<?=$q === ''?' aria-label="10 popular companies"':''?>><?php foreach ($results as $result):$c = $result['data'];
+$ticker = $result['local']?$c['ticker_symbol']:$c['ticker'];
+$logoDomain = $logoDomains[strtoupper($ticker)] ?? '';
+if ($result['local']):?><article class="company"><a class="company-main" href="dashboard.php?company_id=<?=$c['company_id']?>"><?php if ($q === ''):?><span class="company-logo"><img src="https://www.google.com/s2/favicons?domain=<?=e($logoDomain)?>&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden><?=e($ticker)?></span></span><span class="company-ticker"><?=e($ticker)?></span><?php else:?><span class="ticker"><?=e($ticker)?></span><?php endif?><div><h3><?=e($c['company_name'])?></h3><p><?=e($c['exchange'])?> exchange</p></div><span class="company-arrow"><?=$q === ''?'View company →':'View dashboard →'?></span></a><button class="favorite-btn <?=$c['is_favorite']?'active':''?>" type="button" data-favorite-company="<?=$c['company_id']?>" aria-label="<?=$c['is_favorite']?'Remove from':'Add to'?> favourites" title="<?=$c['is_favorite']?'Remove from':'Add to'?> favourites"><?=$c['is_favorite']?'★':'☆'?></button></article><?php else:?><form method="post" action="api/add_market_company.php" class="company market-company"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="ticker" value="<?=e($c['ticker'])?>"><input type="hidden" name="exchange" value="<?=e($c['exchange'])?>"><button type="submit" class="company-main"><?php if ($q === ''):?><span class="company-logo"><img src="https://www.google.com/s2/favicons?domain=<?=e($logoDomain)?>&amp;sz=128" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="logo-fallback" hidden><?=e($ticker)?></span></span><span class="company-ticker"><?=e($ticker)?></span><?php else:?><span class="ticker"><?=e($ticker)?></span><?php endif?><div><h3><?=e($c['name'])?></h3><p><?=e($c['exchange'])?> exchange</p></div><span class="company-arrow"><?=$q === ''?'View company →':'View dashboard →'?></span></button></form><?php endif;
+endforeach?><?php if (!$results):?><div class="empty"><h3><?=$directoryError?'US market directory unavailable':'No matching US companies'?></h3><p><?=$directoryError?'Please try again shortly.':'Check the spelling or try a ticker symbol.'?></p></div><?php endif?></section>
 <p class="directory-note">Company listings are loaded from the US market directory. MarketSense prepares a company workspace automatically when you open it.</p>
 </div>
 <script>(()=>{const form=document.querySelector('.stock-discovery .search.panel');if(!form)return;form.addEventListener('pointermove',event=>{const box=form.getBoundingClientRect();form.style.setProperty('--search-x',`${Math.max(0,Math.min(100,(event.clientX-box.left)/box.width*100))}%`)});form.addEventListener('pointerleave',()=>form.style.setProperty('--search-x','50%'));form.addEventListener('submit',()=>form.classList.add('is-submitting'))})();</script>

@@ -1,14 +1,39 @@
 <?php
-declare(strict_types=1);require __DIR__.'/includes/auth.php';$userId=(int)$_SESSION['user_id'];
-if($_SERVER['REQUEST_METHOD']==='POST'){
- verify_csrf();$action=$_POST['action']??'save';
- if($action==='save'){$companyId=filter_input(INPUT_POST,'company_id',FILTER_VALIDATE_INT);$negative=isset($_POST['negative_news'])?1:0;$positive=isset($_POST['positive_news'])?1:0;$keyword=trim($_POST['keyword']??'');if($companyId){$s=db()->prepare('INSERT INTO alert_preferences(user_id,company_id,negative_news,positive_news,keyword) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE negative_news=VALUES(negative_news),positive_news=VALUES(positive_news),keyword=VALUES(keyword)');$s->execute([$userId,$companyId,$negative,$positive,$keyword?:null]);flash('success','Alert preference saved. Alerts trigger when any selected condition matches.');}}
- if(in_array($action,['read','delete'],true)){$notificationId=filter_input(INPUT_POST,'notification_id',FILTER_VALIDATE_INT);if($notificationId){$sql=$action==='read'?'UPDATE notifications SET is_read=1 WHERE notification_id=? AND user_id=?':'DELETE FROM notifications WHERE notification_id=? AND user_id=?';db()->prepare($sql)->execute([$notificationId,$userId]);}}
- if($action==='read_all')db()->prepare('UPDATE notifications SET is_read=1 WHERE user_id=?')->execute([$userId]);
- redirect('alerts.php');
+declare(strict_types = 1);
+require __DIR__.'/includes/auth.php';
+$userId = (int)$_SESSION['user_id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf();
+    $action = $_POST['action'] ?? 'save';
+    if ($action === 'save') {
+        $companyId = filter_input(INPUT_POST, 'company_id', FILTER_VALIDATE_INT);
+        $negative = isset($_POST['negative_news'])?1:0;
+        $positive = isset($_POST['positive_news'])?1:0;
+        $keyword = trim($_POST['keyword'] ?? '');
+        if ($companyId) {
+            $s = db()->prepare('INSERT INTO alert_preferences(user_id,company_id,negative_news,positive_news,keyword) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE negative_news=VALUES(negative_news),positive_news=VALUES(positive_news),keyword=VALUES(keyword)');
+            $s->execute([$userId, $companyId, $negative, $positive, $keyword?:null]);
+            flash('success', 'Alert preference saved. Alerts trigger when any selected condition matches.');
+        }
+    }
+    if (in_array($action, ['read', 'delete'], true)) {
+        $notificationId = filter_input(INPUT_POST, 'notification_id', FILTER_VALIDATE_INT);
+        if ($notificationId) {
+            $sql = $action === 'read'?'UPDATE notifications SET is_read=1 WHERE notification_id=? AND user_id=?':'DELETE FROM notifications WHERE notification_id=? AND user_id=?';
+            db()->prepare($sql)->execute([$notificationId, $userId]);
+        }
+    }
+    if ($action === 'read_all')db()->prepare('UPDATE notifications SET is_read=1 WHERE user_id=?')->execute([$userId]);
+    redirect('alerts.php');
 }
-$s=db()->prepare('SELECT c.*,p.negative_news,p.positive_news,p.keyword FROM user_favorite_companies f JOIN companies c ON c.company_id=f.company_id LEFT JOIN alert_preferences p ON p.user_id=f.user_id AND p.company_id=f.company_id WHERE f.user_id=? ORDER BY c.company_name');$s->execute([$userId]);$favorites=$s->fetchAll();
-$s=db()->prepare('SELECT n.*,c.ticker_symbol,a.article_url FROM notifications n JOIN companies c ON c.company_id=n.company_id LEFT JOIN news_articles a ON a.news_id=n.news_id WHERE n.user_id=? ORDER BY n.created_at DESC LIMIT 50');$s->execute([$userId]);$notifications=$s->fetchAll();$pageTitle='Alerts';require __DIR__.'/includes/header.php';?>
+$s = db()->prepare('SELECT c.*,p.negative_news,p.positive_news,p.keyword FROM user_favorite_companies f JOIN companies c ON c.company_id=f.company_id LEFT JOIN alert_preferences p ON p.user_id=f.user_id AND p.company_id=f.company_id WHERE f.user_id=? ORDER BY c.company_name');
+$s->execute([$userId]);
+$favorites = $s->fetchAll();
+$s = db()->prepare('SELECT n.*,c.ticker_symbol,a.article_url FROM notifications n JOIN companies c ON c.company_id=n.company_id LEFT JOIN news_articles a ON a.news_id=n.news_id WHERE n.user_id=? ORDER BY n.created_at DESC LIMIT 50');
+$s->execute([$userId]);
+$notifications = $s->fetchAll();
+$pageTitle = 'Alerts';
+require __DIR__.'/includes/header.php';?>
 <style>
 /* Alerts presentation only; existing forms and notification actions are unchanged. */
 .alerts-view{--alert-line:rgba(110,187,231,.22);--alert-glass:rgba(12,29,47,.8)}
@@ -87,7 +112,8 @@ $s=db()->prepare('SELECT n.*,c.ticker_symbol,a.article_url FROM notifications n 
 <circle cx="132" cy="59" r="5" fill="#85d9f5"/></g>
 <g class="signal-count"><circle cx="148" cy="53" r="15"/><text x="148" y="53"><?=e($unread>99?'99+':(string)$unread)?></text></g></svg></section>
 <div class="info-box"><b>How alerts work</b><p>Positive and Negative notify you when a newly analysed article receives that FinBERT label. Keyword checks the article headline. If you select more than one option, a notification is created when <b>any one</b> of them matches.</p><small>Alerts are checked when you retrieve news or open a monitored company. Automatic scheduled checking requires a server cron job after publishing.</small></div>
-<section class="admin-grid"><section class="panel"><h2>Alert preferences</h2><p class="panel-intro">Choose what matters for each favourite company.</p><?php foreach($favorites as $c):?><form method="post" class="alert-pref"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="save"><input type="hidden" name="company_id" value="<?=$c['company_id']?>"><div><b><?=e($c['ticker_symbol'])?> · <?=e($c['company_name'])?></b><div class="alert-types"><label class="positive-alert"><input type="checkbox" name="positive_news" <?=$c['positive_news']?'checked':''?>> New positive news</label><label class="negative-alert"><input type="checkbox" name="negative_news" <?=$c['negative_news']===null||$c['negative_news']?'checked':''?>> New negative news</label></div></div><input aria-label="Optional headline keyword" name="keyword" maxlength="100" placeholder="Optional headline keyword" value="<?=e($c['keyword'])?>"><button class="button small">Save</button></form><?php endforeach?><?php if(!$favorites):?><p class="muted">Add favourite companies before configuring alerts.</p><?php endif?></section>
-<section class="panel"><div class="section-title"><div><h2>Notifications</h2><p class="muted">Your latest matching articles.</p></div><?php if($notifications):?><form method="post"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="read_all"><button class="text-button">Mark all read</button></form><?php endif?></div><div class="notification-list"><?php foreach($notifications as $n):$articleUrl=(string)($n['article_url']??'');$hasArticleUrl=(bool)preg_match('/^https?:\/\//i',$articleUrl);?><article class="<?=$n['is_read']?'':'unread'?>"><a href="<?=$hasArticleUrl?e($articleUrl):'dashboard.php?company_id='.(int)$n['company_id']?>" <?=$hasArticleUrl?'target="_blank" rel="noopener noreferrer"':''?>><b><?=e($n['message'])?></b><small><?=date('d M Y H:i',strtotime($n['created_at']))?></small></a><div class="notification-actions"><?php if($hasArticleUrl):?><a class="article-link" href="<?=e($articleUrl)?>" target="_blank" rel="noopener noreferrer">Open article ↗</a><?php endif?><?php if(!$n['is_read']):?><form method="post"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="read"><input type="hidden" name="notification_id" value="<?=$n['notification_id']?>"><button>Mark read</button></form><?php endif?><form method="post"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="notification_id" value="<?=$n['notification_id']?>"><button>Delete</button></form></div></article><?php endforeach?><?php if(!$notifications):?><p class="muted">No notifications yet.</p><?php endif?></div></section></section>
+<section class="admin-grid"><section class="panel"><h2>Alert preferences</h2><p class="panel-intro">Choose what matters for each favourite company.</p><?php foreach ($favorites as $c):?><form method="post" class="alert-pref"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="save"><input type="hidden" name="company_id" value="<?=$c['company_id']?>"><div><b><?=e($c['ticker_symbol'])?> · <?=e($c['company_name'])?></b><div class="alert-types"><label class="positive-alert"><input type="checkbox" name="positive_news" <?=$c['positive_news']?'checked':''?>> New positive news</label><label class="negative-alert"><input type="checkbox" name="negative_news" <?=$c['negative_news'] === null || $c['negative_news']?'checked':''?>> New negative news</label></div></div><input aria-label="Optional headline keyword" name="keyword" maxlength="100" placeholder="Optional headline keyword" value="<?=e($c['keyword'])?>"><button class="button small">Save</button></form><?php endforeach?><?php if (!$favorites):?><p class="muted">Add favourite companies before configuring alerts.</p><?php endif?></section>
+<section class="panel"><div class="section-title"><div><h2>Notifications</h2><p class="muted">Your latest matching articles.</p></div><?php if ($notifications):?><form method="post"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="read_all"><button class="text-button">Mark all read</button></form><?php endif?></div><div class="notification-list"><?php foreach ($notifications as $n):$articleUrl = (string)($n['article_url'] ?? '');
+$hasArticleUrl = (bool)preg_match('/^https?:\/\//i', $articleUrl);?><article class="<?=$n['is_read']?'':'unread'?>"><a href="<?=$hasArticleUrl?e($articleUrl):'dashboard.php?company_id='.(int)$n['company_id']?>" <?=$hasArticleUrl?'target="_blank" rel="noopener noreferrer"':''?>><b><?=e($n['message'])?></b><small><?=date('d M Y H:i', strtotime($n['created_at']))?></small></a><div class="notification-actions"><?php if ($hasArticleUrl):?><a class="article-link" href="<?=e($articleUrl)?>" target="_blank" rel="noopener noreferrer">Open article ↗</a><?php endif?><?php if (!$n['is_read']):?><form method="post"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="read"><input type="hidden" name="notification_id" value="<?=$n['notification_id']?>"><button>Mark read</button></form><?php endif?><form method="post"><input type="hidden" name="csrf" value="<?=csrf_token()?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="notification_id" value="<?=$n['notification_id']?>"><button>Delete</button></form></div></article><?php endforeach?><?php if (!$notifications):?><p class="muted">No notifications yet.</p><?php endif?></div></section></section>
 </div>
 <?php require __DIR__.'/includes/footer.php';?>
